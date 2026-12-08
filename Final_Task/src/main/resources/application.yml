@@ -1,0 +1,15 @@
+spring:
+  application:
+    name: repair-shop
+
+repair:
+  sla:
+    normal: 48h
+    urgent: 8h
+  report:
+    directory: ./reports
+  demo-data:
+    enabled: true
+
+server:
+  port: 8080
