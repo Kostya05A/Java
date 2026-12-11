@@ -1,291 +1,310 @@
-# Мастерская по ремонту устройств
+# Мастерская по ремонту
 
-Spring Boot 4 приложение для приёма устройств в ремонт. Проект использует **JDK 25** (без preview-функций), **Maven**, **Spring Boot 4.0.10** и **JUnit Jupiter**.
+Приложение на Spring Boot для приёма устройств в ремонт, назначения мастеров, завершения ремонта, выдачи устройств, отчёта о загрузке и браузерного интерфейса.
 
-Выбранный дополнительный модуль — **Файлы**: отчёт о загрузке мастерской выгружается в CSV-файл в кодировке UTF-8 через атомарную замену файла.
+## Стек
+
+- JDK 25 без preview-функций
+- Maven
+- Spring Boot `4.2.0` (зафиксирована в `pom.xml`)
+- JUnit Jupiter
+
+## Зависимости
+
+| Зависимость | Назначение |
+|---|---|
+| `spring-boot-starter-webmvc` | REST-контроллеры, Spring MVC, встроенный Tomcat и статический интерфейс |
+| `spring-boot-starter-validation` | Jakarta Validation для HTTP DTO запросов |
+| `spring-boot-starter-security` | HTTP Basic, роли `TECHNICIAN` и `MANAGER`, защита маршрутов |
+| `spring-boot-starter-actuator` | Публичный health endpoint |
+| `spring-boot-configuration-processor` | Метаданные для IDE для `@ConfigurationProperties` |
+| `spring-boot-starter-test` | JUnit Jupiter, AssertJ, Mockito и поддержка тестов Spring |
+| `spring-boot-starter-webmvc-test` | MockMvc и поддержка web-тестов, включая `TestRestTemplate` |
+| `spring-boot-starter-restclient` (test scope) | `RestTemplateBuilder`, необходимый `TestRestTemplate` в интеграционных тестах |
+| `spring-boot-starter-security-test` (test scope) | `httpBasic(...)` и другие средства тестирования Spring Security |
+
+Локальные HTTP-заглушки модуля асинхронности используют встроенный в JDK `com.sun.net.httpserver.HttpServer`, поэтому отдельных зависимостей не требуют.
 
 ## Сборка, запуск и тесты
 
-Требования:
-
-- JDK 25
-- Maven 3.9+
-
-Проверьте, какой JDK использует Maven:
-
 ```bash
-mvn -version
+./mvnw clean verify
+./mvnw spring-boot:run
 ```
 
-В выводе должна быть указана Java 25. Если по умолчанию используется другой JDK, перед командами сборки укажите путь к JDK 25:
-
-```bash
-export JAVA_HOME=/path/to/jdk-25
-export PATH="$JAVA_HOME/bin:$PATH"
-mvn -version
-```
-
-Сборка и запуск:
-
-```bash
-mvn clean verify
-mvn spring-boot:run
-```
+`mvn verify` запускает все обязательные тесты: unit, web, интеграционные, конкурентные, тесты выбранных модулей и тесты безопасности.
 
 Приложение запускается на `http://localhost:8080`.
 
-Запуск собранного приложения:
+## Браузерный интерфейс
 
-```bash
-mvn clean package
-java -jar target/repair-shop-0.0.1-SNAPSHOT.jar
-```
+Откройте `http://localhost:8080`.
 
-Запуск только тестов:
+Интерфейс позволяет:
 
-```bash
-mvn test
-```
+- принимать устройства в ремонт;
+- смотреть очередь, фильтровать по статусу и приоритету;
+- назначать мастера, завершать ремонт и выдавать устройство;
+- открывать сводку заявки с оценками наличия запчастей и срока поставки;
+- смотреть отчёт о загрузке и выгружать его в CSV.
 
-Команда `mvn verify` запускает все unit-, web-, интеграционные, конкурентные тесты и тесты выбранного модуля.
-
-## Возможные проблемы при запуске
-
-### `error: release version 25 not supported`
-
-Maven использует JDK 21 или более старый. Проверьте:
-
-```bash
-mvn -version
-```
-
-В строке `Java version` должно быть `25`. Если это не так, задайте `JAVA_HOME` перед запуском:
-
-```bash
-export JAVA_HOME=/path/to/jdk-25
-export PATH="$JAVA_HOME/bin:$PATH"
-mvn -version
-mvn clean verify
-```
+Смена статуса требует роль `TECHNICIAN`, отчёт — роль `MANAGER`. В демонстрационной конфигурации используются логины `technician` и `manager`, пароли по умолчанию `tech-secret` и `manager-secret`. Пароли можно переопределить переменными окружения `REPAIR_TECHNICIAN_PASSWORD` и `REPAIR_MANAGER_PASSWORD`.
 
 ## Демонстрационные данные
 
-Демоданные включены по умолчанию (`repair.demo-data.enabled: true`). При запуске приложение создаёт:
+Демоданные включены по умолчанию (`repair.demo.enabled: true`). При запуске создаются:
 
-- мастеров `tech-1` (Alice) и `tech-2` (Bob);
-- срочную заявку в статусе `IN_PROGRESS`, назначенную на `tech-1`;
-- обычную заявку в статусе `READY`, назначенную на `tech-2`;
-- обычную заявку в статусе `ISSUED`, назначенную на `tech-2`;
-- срочную заявку в статусе `RECEIVED`, доступную для назначения.
+- мастера `tech-1` (Анна Петрова) и `tech-2` (Борис Иванов);
+- заявка `URGENT` в статусе `RECEIVED`, доступная для назначения;
+- заявка `NORMAL` в статусе `IN_PROGRESS`;
+- заявка `NORMAL` в статусе `READY`;
+- заявка `URGENT` в статусе `ISSUED`.
 
-Посмотреть все заявки:
+Отключить демоданные: `--repair.demo.enabled=false`.
 
-```bash
-curl http://localhost:8080/tickets
+## Конфигурация YAML
+
+`src/main/resources/application.yml`:
+
+```yaml
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+repair:
+  sla:
+    normal: 48h
+    urgent: 8h
+  report:
+    directory: ./reports
+  demo:
+    enabled: true
+  summary:
+    parts-url: http://localhost:18081/parts
+    delivery-url: http://localhost:18082/delivery
+    timeout: 2s
+  stubs:
+    enabled: true
+    parts-port: 18081
+    delivery-port: 18082
+    parts-delay: 0ms
+    delivery-delay: 0ms
+  security:
+    technician-username: technician
+    manager-username: manager
+    technician-password: ${REPAIR_TECHNICIAN_PASSWORD:tech-secret}
+    manager-password: ${REPAIR_MANAGER_PASSWORD:manager-secret}
 ```
 
-Отключить демоданные можно параметром `--repair.demo-data.enabled=false`.
+Значения SLA связываются через `@ConfigurationProperties` с типом `Duration`. При запуске конфигурация проверяется: оба значения обязательны и положительны, а срочный срок должен быть строго меньше обычного. Некорректные значения останавливают приложение.
 
-## HTTP-сценарий от приёма до выдачи
+Переопределение без пересборки:
 
-Создание заявки:
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--repair.sla.urgent=4h
+```
+
+Тогда новая срочная заявка получит срок ремонта через четыре часа после времени приёма. Новая обычная заявка по-прежнему получит 48 часов.
+
+Пример некорректной конфигурации:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--repair.sla.urgent=60h
+```
+
+Приложение откажется запускаться, потому что срочный SLA не меньше обычного.
+
+Секреты можно подать снаружи, не меняя исходники:
+
+```bash
+REPAIR_TECHNICIAN_PASSWORD=change-me \
+REPAIR_MANAGER_PASSWORD=change-me-too \
+./mvnw spring-boot:run
+```
+
+## HTTP-цепочка: от приёма до выдачи
+
+Принять устройство (публичный маршрут):
 
 ```bash
 curl -i -X POST http://localhost:8080/tickets \
   -H 'Content-Type: application/json' \
-  -d '{"deviceName":"Laptop","issueDescription":"Does not boot","priority":"URGENT"}'
+  -d '{"deviceName":"Phone","issueDescription":"Broken screen","priority":"URGENT"}'
 ```
 
-Ответ — `201 Created`, DTO заявки и заголовок `Location` вида `http://localhost:8080/tickets/<id>`.
+Ответ — `201 Created`, содержит DTO заявки и заголовок `Location`, например `http://localhost:8080/tickets/<id>`.
 
-Чтение заявки:
+Прочитать заявку:
 
 ```bash
 curl http://localhost:8080/tickets/<id>
 ```
 
-Назначение мастера (переход `RECEIVED -> IN_PROGRESS`):
+Назначить мастера (роль `TECHNICIAN`):
 
 ```bash
-curl -i -X PATCH http://localhost:8080/tickets/<id>/status \
+curl -i -u technician:tech-secret \
+  -X PATCH http://localhost:8080/tickets/<id>/status \
   -H 'Content-Type: application/json' \
   -d '{"status":"IN_PROGRESS","technicianId":"tech-1"}'
 ```
 
-Завершение ремонта (переход `IN_PROGRESS -> READY`):
+Завершить ремонт (роль `TECHNICIAN`):
 
 ```bash
-curl -i -X PATCH http://localhost:8080/tickets/<id>/status \
+curl -i -u technician:tech-secret \
+  -X PATCH http://localhost:8080/tickets/<id>/status \
   -H 'Content-Type: application/json' \
-  -d '{"status":"READY","resolution":"Power connector replaced"}'
+  -d '{"status":"READY","resolution":"Replaced the screen"}'
 ```
 
-Выдача устройства клиенту (переход `READY -> ISSUED`):
+Выдать устройство (роль `TECHNICIAN`):
 
 ```bash
-curl -i -X PATCH http://localhost:8080/tickets/<id>/status \
+curl -i -u technician:tech-secret \
+  -X PATCH http://localhost:8080/tickets/<id>/status \
   -H 'Content-Type: application/json' \
   -d '{"status":"ISSUED"}'
 ```
 
-История заявки остаётся доступной через `GET /tickets/<id>` в любом статусе.
+Сводка по заявке (публичный маршрут):
 
-Список и фильтрация заявок:
+```bash
+curl http://localhost:8080/tickets/<id>/summary
+```
+
+Пример ответа:
+
+```json
+{
+  "ticketId": "<id>",
+  "status": "RECEIVED",
+  "partsAvailability": {"value": "Parts for Smartphone: in stock", "error": null},
+  "deliveryEstimate": {"value": "Delivery: 1-2 days", "error": null}
+}
+```
+
+Список и фильтрация заявок. Фильтры применяются совместно; сортировка: сначала срочные, затем время приёма по возрастанию, затем id по возрастанию:
 
 ```bash
 curl 'http://localhost:8080/tickets?status=RECEIVED&priority=URGENT'
 ```
 
-Очередь сортируется сначала по приоритету (`URGENT` раньше `NORMAL`), затем по времени приёма, затем по идентификатору.
-
-## Отчёт о загрузке
+Отчёт о загрузке (роль `MANAGER`):
 
 ```bash
-curl http://localhost:8080/reports/workload
+curl -u manager:manager-secret http://localhost:8080/reports/workload
 ```
 
-Ответ имеет вид:
+Пример отказа: попытка выдать заявку, ремонт по которой не завершён, возвращает `409`:
 
-```json
-{
-  "byStatus": {
-    "RECEIVED": 1,
-    "IN_PROGRESS": 1,
-    "READY": 1,
-    "ISSUED": 1
-  },
-  "overdueCount": 1
-}
+```bash
+curl -i -u technician:tech-secret \
+  -X PATCH http://localhost:8080/tickets/<received-ticket-id>/status \
+  -H 'Content-Type: application/json' \
+  -d '{"status":"ISSUED"}'
 ```
-
-Заявка считается просроченной, если текущее время **строго позже** `repairDeadline` и её статус — `RECEIVED` или `IN_PROGRESS`.
-
-## Пример отказа
-
-Пропуск состояния `IN_PROGRESS`, например попытка перевести заявку из `RECEIVED` сразу в `READY`, возвращает `409 Conflict` в формате Problem Details:
 
 ```json
 {
   "type": "about:blank",
   "title": "Conflict",
   "status": 409,
-  "detail": "Cannot move ticket <id> from RECEIVED to READY",
-  "instance": "/tickets/<id>/status",
+  "detail": "Cannot change ticket ... from RECEIVED to ISSUED",
   "code": "INVALID_TRANSITION"
 }
 ```
 
-Коды ошибок:
+## Выбранные модули
 
-| HTTP | `code` | Ситуация |
-|---|---|---|
-| 400 | `INVALID_REQUEST` | некорректный JSON, неизвестное значение статуса или приоритета, отсутствующее либо пробельное обязательное текстовое поле, отсутствует поле, обязательное для нового статуса |
-| 404 | `TICKET_NOT_FOUND` | неизвестная заявка |
-| 404 | `TECHNICIAN_NOT_FOUND` | неизвестный мастер при назначении |
-| 409 | `INVALID_TRANSITION` | пропущенный, повторный или обратный переход, в том числе проигравшее параллельное назначение |
-| 500 | `REPORT_EXPORT_FAILED` | не удалось опубликовать CSV-отчёт |
+PostgreSQL не используется. Реализованы модули **файлы**, **HTTP и асинхронность** и **безопасность и эксплуатация**.
 
-## Настройка SLA и переопределение YAML
+### Файлы (CSV-экспорт)
 
-Файл `src/main/resources/application.yml` содержит:
-
-```yaml
-repair:
-  sla:
-    normal: 48h
-    urgent: 8h
-```
-
-`SlaProperties` связывает эти значения с типом `Duration` и при запуске проверяет, что обе длительности заданы, положительны и что срочная длительность меньше обычной. Проверенные значения передаются прикладному сервису через фабричный метод `@Bean`.
-
-Переопределение срочного SLA без пересборки:
+Отчёт о загрузке можно выгрузить в CSV (роль `MANAGER`):
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.arguments=--repair.sla.urgent=4h
+curl -i -u manager:manager-secret \
+  -X POST http://localhost:8080/reports/workload/export
 ```
 
-или для собранного приложения:
+Файл записывается в `repair.report.directory` (по умолчанию `./reports`) с именем `workload-report.csv`.
 
-```bash
-java -jar target/repair-shop-0.0.1-SNAPSHOT.jar --repair.sla.urgent=4h
-```
+Формат CSV (UTF-8, разделитель — запятая, с заголовком):
 
-Тогда новая срочная заявка получает срок `receivedAt + 4h`, а новая обычная — по-прежнему `receivedAt + 48h`.
-
-Некорректная комбинация длительностей останавливает запуск:
-
-```bash
-java -jar target/repair-shop-0.0.1-SNAPSHOT.jar --repair.sla.urgent=60h
-```
-
-Запуск завершается ошибкой, потому что срочная длительность не меньше обычной.
-
-## Выбранный модуль: CSV-отчёт о загрузке
-
-Точка выгрузки:
-
-```bash
-curl -X POST http://localhost:8080/reports/workload/export
-```
-
-Ответ содержит абсолютный путь опубликованного файла. Каталог задаётся в YAML:
-
-```yaml
-repair:
-  report:
-    directory: ./reports
-```
-
-Переопределить каталог при запуске можно параметром `--repair.report.directory=/some/directory`.
-
-Экспортёр записывает `workload-report.csv` во временный файл в том же каталоге, а затем публикует его через `Files.move(..., ATOMIC_MOVE, REPLACE_EXISTING)`. Если файловая система не поддерживает атомарное перемещение, выгрузка завершается ошибкой `REPORT_EXPORT_FAILED`. При неудачном обновлении ранее опубликованный отчёт остаётся доступным.
-
-Формат CSV (UTF-8, разделитель — запятая, первая строка — заголовок):
-
-```text
+```csv
 status,count
-RECEIVED,1
+RECEIVED,2
 IN_PROGRESS,1
 READY,1
 ISSUED,1
-OVERDUE,1
+OVERDUE,0
 ```
 
-- `status` — статус заявки; всегда присутствуют все четыре статуса, включая нулевые значения.
-- `OVERDUE` — общее количество просроченных заявок.
-- `count` — неотрицательное целое число.
+Последовательность записи:
+
+1. создать целевой каталог;
+2. записать временный файл в тот же каталог;
+3. опубликовать его атомарным перемещением (`ATOMIC_MOVE` вместе с `REPLACE_EXISTING`) в `workload-report.csv`.
+
+Если файловая система не поддерживает атомарное перемещение, запрос завершается ошибкой `500 REPORT_EXPORT_FAILED`. Неудачное обновление никогда не заменяет ранее опубликованный отчёт; эта граница покрыта тестом `CsvWorkloadReportExporterTest`.
+
+### HTTP и асинхронность
+
+`GET /tickets/{id}/summary` параллельно запрашивает два независимых локальных HTTP-источника:
+
+- `repair.summary.parts-url` — оценка наличия запчастей;
+- `repair.summary.delivery-url` — оценка срока поставки.
+
+Адреса и общий лимит ожидания `repair.summary.timeout` задаются в YAML. Обе заглушки запускаются приложением как отдельные HTTP-серверы на портах `repair.stubs.parts-port` и `repair.stubs.delivery-port`.
+
+Успешный ответ одной заглушки сохраняется, даже если вторая завершилась ошибкой или не уложилась в общий дедлайн. В этом случае соответствующее поле `error` содержит `timeout` или текст ошибки. Проверить частичный отказ можно так:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--repair.stubs.delivery-delay=5s --repair.summary.timeout=500ms"
+```
+
+Тогда сводка покажет успешную оценку запчастей и `timeout` для срока поставки. Граница покрыта `TicketSummaryServiceTest`, а реальные HTTP-заглушки — `TicketSummaryIntegrationTest`.
+
+### Безопасность и эксплуатация
+
+- `PATCH /tickets/{id}/status` доступен только роли `TECHNICIAN`.
+- `GET /reports/workload` и `POST /reports/workload/export` доступны только роли `MANAGER`.
+- `GET /actuator/health` публичен.
+- Аноним на защищённом маршруте получает `401 UNAUTHORIZED`, пользователь с неподходящей ролью — `403 FORBIDDEN`.
+- Пароли пользователей подаются через YAML/переменные окружения, а тесты используют случайные внешние значения.
+- Интерфейс использует HTTP Basic: логин и пароль передаются только в заголовке `Authorization`.
+
+Проверка:
+
+```bash
+curl -i http://localhost:8080/reports/workload
+curl -i -u technician:tech-secret http://localhost:8080/reports/workload
+curl -i -u manager:manager-secret http://localhost:8080/reports/workload
+curl -i http://localhost:8080/actuator/health
+```
 
 ## Архитектура
 
-Зависимости направлены внутрь:
+- `domain` — заявка, мастер, приоритеты, статусы, расчёт SLA, правила переходов и интерфейсы репозиториев. Без зависимостей от Spring.
+- `application` — сценарии: создание заявки, смена статуса, поиск, отчёт о загрузке, сводка по заявке. Тестируются с подменами в памяти без контейнера Spring.
+- `web` — REST-контроллеры, валидация HTTP DTO, маппер DTO и преобразование ошибок в Problem Details.
+- `infrastructure` — репозитории в памяти, конфигурация Spring, демоданные, CSV-адаптер отчёта, HTTP-клиент сводки, локальные HTTP-заглушки и Spring Security.
 
-- `domain` — `Ticket`, `TicketStatus`, `Priority`, `Technician`, `RepairSla`, интерфейсы репозиториев и бизнес-исключения. Чистая Java, без Spring.
-- `application` — `TicketService`, `ReportService`, `WorkloadReport`, правила валидации запросов. Использует доменные типы и интерфейсы репозиториев; тестируется без контейнера Spring.
-- `adapter/in/web` — REST-контроллеры, HTTP DTO, `TicketMapper` (`@Component`) и `@RestControllerAdvice`, преобразующий исключения в Problem Details.
-- `adapter/out/memory` — реализации `@Repository` с хранением в памяти.
-- `adapter/out/csv` — CSV-форматтер, атомарный публикатор и экспортёр отчёта.
-- `config` — Spring-конфигурация, бины `Clock` и прикладных сервисов, свойства из YAML, демоданные.
+Правила переходов находятся в `Ticket`. Расчёт срока — в `RepairSla`. Репозиторий заявок выполняет назначение атомарно через `ConcurrentHashMap.computeIfPresent`: обновление применяется только если ожидаемый статус всё ещё актуален. Поэтому два одновременных назначения дают ровно один успех; проигравший получает `409 INVALID_TRANSITION`, а в сохранённой заявке остаётся мастер из успешной операции.
 
-`RepairConfiguration` объявляет `Clock` и прикладные сервисы через фабричные методы `@Bean` с внедрением зависимостей через конструкторы и параметры методов.
+## Формат ошибок
 
-### Правила переходов и атомарное назначение
+Ошибки возвращаются в формате RFC 9457 Problem Details с дополнительным полем `code`:
 
-Правила переходов реализованы в одном месте — в `Ticket.applyStatus(...)`. Заявка неизменяема; переход возвращает новую заявку.
-
-Назначение мастера выполняется как атомарная операция сравнения и замены:
-
-1. Сервис читает текущий снимок заявки.
-2. `Ticket.applyStatus(IN_PROGRESS, ...)` проверяет допустимость перехода и создаёт обновлённую заявку.
-3. Сервис проверяет существование мастера.
-4. Вызывается `TicketRepository.replace(id, expected, updated)`. Реализация в памяти использует `ConcurrentHashMap.replace`, которая завершается успешно, только если сохранённое значение всё ещё равно ожидаемому снимку.
-
-Если два запроса одновременно назначают разных мастеров на одну заявку, ровно один вызов `replace` завершается успешно. Проигравший получает `409 INVALID_TRANSITION`, а в заявке сохраняется мастер из успешного запроса.
-
-## Зависимости
-
-- `spring-boot-starter-webmvc` — REST-контроллеры Spring MVC, встроенный Tomcat и Jackson JSON.
-- `spring-boot-starter-validation` — Jakarta Bean Validation для HTTP DTO и для проверки `@ConfigurationProperties` при запуске.
-- `spring-boot-starter-test` — JUnit Jupiter, AssertJ, Mockito и поддержка Spring Test.
-- `spring-boot-starter-webmvc-test` — `@WebMvcTest`, MockMvc и инфраструктура тестирования MVC для Spring Boot 4.
-- `spring-boot-starter-restclient` — `RestTemplateBuilder`/`TestRestTemplate` для интеграционных тестов, выполняющих реальные HTTP-запросы на случайный порт.
-- `spring-boot-maven-plugin` — сборка исполняемого jar-файла Spring Boot.
+| Ситуация | HTTP | Код |
+|---|---|---|
+| Некорректный JSON, неизвестный статус/приоритет, пробельное обязательное текстовое поле | `400` | `INVALID_REQUEST` |
+| Неизвестная заявка | `404` | `TICKET_NOT_FOUND` |
+| Неизвестный мастер | `404` | `TECHNICIAN_NOT_FOUND` |
+| Недопустимый переход или проигранная гонка | `409` | `INVALID_TRANSITION` |
+| Ошибка атомарной публикации CSV | `500` | `REPORT_EXPORT_FAILED` |
+| Нет аутентификации | `401` | `UNAUTHORIZED` |
+| Недостаточно прав | `403` | `FORBIDDEN` |

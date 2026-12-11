@@ -1,0 +1,350 @@
+:root {
+    --bg: #f4f6fb;
+    --surface: #ffffff;
+    --surface-muted: #eef2f8;
+    --text: #172033;
+    --muted: #667085;
+    --border: #d8dfeb;
+    --accent: #2457d6;
+    --accent-strong: #173fa8;
+    --danger: #b42318;
+    --danger-bg: #fff1f0;
+    --success: #067647;
+    --success-bg: #ecfdf3;
+    --warning: #b54708;
+    --warning-bg: #fffaeb;
+    --shadow: 0 12px 35px rgba(23, 32, 51, 0.08);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(circle at top right, #dfe9ff 0, transparent 35rem),
+        radial-gradient(circle at bottom left, #e6f5ef 0, transparent 30rem),
+        var(--bg);
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 2rem clamp(1rem, 4vw, 4rem) 1rem;
+}
+
+header h1 {
+    margin: 0 0 0.35rem;
+    font-size: clamp(1.7rem, 3vw, 2.5rem);
+}
+
+header p {
+    margin: 0;
+    color: var(--muted);
+}
+
+.link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+main {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.2rem;
+    padding: 1rem clamp(1rem, 4vw, 4rem) 4rem;
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.25rem;
+    box-shadow: var(--shadow);
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+}
+
+h2 {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+}
+
+h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+label {
+    display: grid;
+    gap: 0.35rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+input,
+textarea,
+select {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+    color: var(--text);
+    background: #fff;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: 2px solid #b9ccff;
+    border-color: var(--accent);
+}
+
+button {
+    border: 0;
+    border-radius: 10px;
+    padding: 0.65rem 1rem;
+    font: inherit;
+    font-weight: 600;
+    color: #fff;
+    background: var(--accent);
+    cursor: pointer;
+}
+
+button:hover {
+    background: var(--accent-strong);
+}
+
+button.secondary {
+    color: var(--accent);
+    background: var(--surface-muted);
+}
+
+button.secondary:hover {
+    background: #dfe7f6;
+}
+
+button.small {
+    padding: 0.45rem 0.7rem;
+    font-size: 0.85rem;
+}
+
+button.danger {
+    background: var(--danger);
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.credentials,
+.filters,
+.buttons {
+    display: flex;
+    align-items: end;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+}
+
+.credentials > fieldset {
+    flex: 1 1 240px;
+    margin: 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.8rem;
+}
+
+.credentials legend {
+    padding: 0 0.35rem;
+    color: var(--muted);
+}
+
+.filters select {
+    width: auto;
+    min-width: 150px;
+}
+
+.hint {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.ticket-list {
+    display: grid;
+    gap: 0.8rem;
+    margin-top: 1rem;
+}
+
+.ticket {
+    display: grid;
+    gap: 0.6rem;
+    border: 1px solid var(--border);
+    border-left: 5px solid var(--accent);
+    border-radius: 14px;
+    padding: 0.9rem;
+    background: #fbfcff;
+}
+
+.ticket.urgent {
+    border-left-color: var(--danger);
+}
+
+.ticket-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+}
+
+.ticket-title {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.ticket-meta {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.badge {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: var(--surface-muted);
+    color: var(--text);
+}
+
+.badge.URGENT {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.badge.RECEIVED {
+    background: var(--warning-bg);
+    color: var(--warning);
+}
+
+.badge.IN_PROGRESS {
+    background: #eaf1ff;
+    color: var(--accent);
+}
+
+.badge.READY {
+    background: var(--success-bg);
+    color: var(--success);
+}
+
+.badge.ISSUED {
+    background: var(--surface-muted);
+    color: var(--muted);
+}
+
+.ticket p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.ticket-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.2rem;
+}
+
+.summary,
+.report {
+    display: grid;
+    gap: 0.7rem;
+}
+
+.summary-grid,
+.report-grid {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.metric {
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.8rem;
+    background: #fbfcff;
+}
+
+.metric span {
+    display: block;
+    color: var(--muted);
+    font-size: 0.8rem;
+}
+
+.metric strong {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 1.05rem;
+}
+
+.metric.error {
+    border-color: #f4b8b2;
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.message {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    max-width: min(440px, calc(100vw - 2rem));
+    border-radius: 12px;
+    padding: 0.8rem 1rem;
+    color: #fff;
+    background: var(--accent);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+}
+
+.message.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.message.error {
+    background: var(--danger);
+}
+
+.message.success {
+    background: var(--success);
+}
+
+@media (max-width: 640px) {
+    header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

@@ -2,14 +2,32 @@ spring:
   application:
     name: repair-shop
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 repair:
   sla:
     normal: 48h
     urgent: 8h
   report:
     directory: ./reports
-  demo-data:
+  demo:
     enabled: true
-
-server:
-  port: 8080
+  summary:
+    parts-url: http://localhost:18081/parts
+    delivery-url: http://localhost:18082/delivery
+    timeout: 2s
+  stubs:
+    enabled: true
+    parts-port: 18081
+    delivery-port: 18082
+    parts-delay: 0ms
+    delivery-delay: 0ms
+  security:
+    technician-username: technician
+    manager-username: manager
+    technician-password: ${REPAIR_TECHNICIAN_PASSWORD:tech-secret}
+    manager-password: ${REPAIR_MANAGER_PASSWORD:manager-secret}

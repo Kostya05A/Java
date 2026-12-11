@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мастерская по ремонту</title>
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header>
+    <div>
+        <h1>Мастерская по ремонту</h1>
+        <p>Приём устройств, назначение мастеров, ремонт, выдача и отчёты.</p>
+    </div>
+    <a class="link" href="/actuator/health" target="_blank" rel="noopener">health</a>
+</header>
+
+<main>
+    <section class="card">
+        <h2>Учётные данные</h2>
+        <p class="hint">Смена статуса требует роль TECHNICIAN, отчёт — роль MANAGER. Пароли по умолчанию: <code>tech-secret</code> и <code>manager-secret</code>.</p>
+        <div class="credentials">
+            <fieldset>
+                <legend>Техник</legend>
+                <label>Логин <input id="technicianUsername" value="technician" autocomplete="username"></label>
+                <label>Пароль <input id="technicianPassword" type="password" placeholder="tech-secret" autocomplete="current-password"></label>
+            </fieldset>
+            <fieldset>
+                <legend>Менеджер</legend>
+                <label>Логин <input id="managerUsername" value="manager" autocomplete="username"></label>
+                <label>Пароль <input id="managerPassword" type="password" placeholder="manager-secret" autocomplete="current-password"></label>
+            </fieldset>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Приём устройства</h2>
+        <form id="createTicketForm">
+            <label>Название устройства
+                <input id="deviceName" required placeholder="Например, Smartphone">
+            </label>
+            <label>Описание неисправности
+                <textarea id="issueDescription" required rows="3" placeholder="Например, не заряжается"></textarea>
+            </label>
+            <label>Приоритет
+                <select id="priority">
+                    <option value="NORMAL" selected>NORMAL</option>
+                    <option value="URGENT">URGENT</option>
+                </select>
+            </label>
+            <button type="submit">Принять в ремонт</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Очередь заявок</h2>
+            <div class="filters">
+                <select id="statusFilter">
+                    <option value="">Все статусы</option>
+                    <option value="RECEIVED">RECEIVED</option>
+                    <option value="IN_PROGRESS">IN_PROGRESS</option>
+                    <option value="READY">READY</option>
+                    <option value="ISSUED">ISSUED</option>
+                </select>
+                <select id="priorityFilter">
+                    <option value="">Все приоритеты</option>
+                    <option value="URGENT">URGENT</option>
+                    <option value="NORMAL">NORMAL</option>
+                </select>
+                <button id="refreshTickets" type="button">Обновить</button>
+            </div>
+        </div>
+        <div id="ticketList" class="ticket-list">
+            <p class="hint">Загрузка...</p>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-header">
+            <h2>Отчёт о загрузке</h2>
+            <div class="buttons">
+                <button id="refreshReport" type="button">Обновить отчёт</button>
+                <button id="exportReport" type="button" class="secondary">Экспорт CSV</button>
+            </div>
+        </div>
+        <div id="report" class="report">
+            <p class="hint">Отчёт ещё не загружен.</p>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Сводка по заявке</h2>
+        <div id="summary" class="summary">
+            <p class="hint">Нажмите «Сводка» у нужной заявки.</p>
+        </div>
+    </section>
+
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+</main>
+
+<script src="/app.js"></script>
+</body>
+</html>
