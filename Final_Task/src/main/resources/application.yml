@@ -1,6 +1,6 @@
 spring:
   application:
-    name: repair-shop
+    name: repair-desk
 
 management:
   endpoints:

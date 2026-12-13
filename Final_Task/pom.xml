@@ -9,10 +9,10 @@
 		<relativePath/>
 	</parent>
 	<groupId>com.example</groupId>
-	<artifactId>repair-shop</artifactId>
+	<artifactId>repair-desk</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>repair-shop</name>
-	<description>Repair shop intake and workflow application</description>
+	<name>repair-desk</name>
+	<description>Repair desk intake and workflow application</description>
 
 	<properties>
 		<java.version>25</java.version>
